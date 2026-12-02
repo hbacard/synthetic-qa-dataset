@@ -129,7 +129,10 @@ def sample_parents(
         return parents
     picked = random.Random(seed).sample(parents, max_chunks)
     LOGGER.info(
-        "Sampled %d of %d parents (--max-chunks=%d)", len(picked), len(parents), max_chunks
+        "Sampled %d of %d parents (--max-chunks=%d)",
+        len(picked),
+        len(parents),
+        max_chunks,
     )
     return picked
 
@@ -175,7 +178,9 @@ def build_groups(
             windows.append(rng.sample(doc_parents, group_size))
     multis = rng.sample(windows, min(n_multi, len(windows)))
 
-    LOGGER.info("Built %d single and %d multi-parent contexts", len(singles), len(multis))
+    LOGGER.info(
+        "Built %d single and %d multi-parent contexts", len(singles), len(multis)
+    )
     return singles + multis
 
 
@@ -221,7 +226,11 @@ def generate_in_batches(
             LOGGER.error("Batch %d-%d failed: %s", start, start + len(batch), exc)
             continue
         LOGGER.info(
-            "Batch %d-%d/%d: %d goldens", start, start + len(batch), len(groups), len(goldens)
+            "Batch %d-%d/%d: %d goldens",
+            start,
+            start + len(batch),
+            len(groups),
+            len(goldens),
         )
         yield goldens
 
@@ -274,7 +283,9 @@ def to_record(
     }
 
 
-def dedup(records: list[dict[str, Any]], threshold: float = 0.8) -> list[dict[str, Any]]:
+def dedup(
+    records: list[dict[str, Any]], threshold: float = 0.8
+) -> list[dict[str, Any]]:
     """Drop questions that are near-duplicates (Jaccard) of one already kept
     for the same gold parents. Swap for embedding similarity if you need more."""
     kept: list[dict[str, Any]] = []
@@ -322,31 +333,44 @@ def log_summary(records: list[dict[str, Any]]) -> None:
 # --------------------------------------------------------------------------- #
 def parse_args() -> argparse.Namespace:
     """Parse the command-line options."""
-    p = argparse.ArgumentParser(description="Generate a parent-level synthetic QA dataset.")
+    p = argparse.ArgumentParser(
+        description="Generate a parent-level synthetic QA dataset."
+    )
     p.add_argument(
         "chunks_file",
         type=Path,
         help="JSON list of chunk records (schema as in sample_chunks.json); "
-             "parents are the records with chunk_type == \"parent\".",
+        'parents are the records with chunk_type == "parent".',
     )
     p.add_argument("--llm-provider", default=get_llm_provider_name())
-    p.add_argument("--critic-provider", default=None,
-                   help="Optional stronger provider used only to score input quality.")
+    p.add_argument(
+        "--critic-provider",
+        default=None,
+        help="Optional stronger provider used only to score input quality.",
+    )
     p.add_argument("--output-dir", type=Path, default=DATASETS_DIR)
 
     g = p.add_argument_group("Sampling")
-    g.add_argument("--max-chunks", type=int, default=None,
-                   help="Cap the parents drawn from the file (LLM token guard); default: all.")
+    g.add_argument(
+        "--max-chunks",
+        type=int,
+        default=None,
+        help="Cap the parents drawn from the file (LLM token guard); default: all.",
+    )
     g.add_argument("--n-single", type=int, default=100, help="Single-parent contexts.")
     g.add_argument("--n-multi", type=int, default=50, help="Multi-parent contexts.")
-    g.add_argument("--group-size", type=int, default=2, help="Parents per multi context.")
+    g.add_argument(
+        "--group-size", type=int, default=2, help="Parents per multi context."
+    )
     g.add_argument("--min-chars", type=int, default=400, help="Skip shorter parents.")
     g.add_argument("--seed", type=int, default=42)
 
     s = p.add_argument_group("Generation")
     s.add_argument("--max-goldens-per-context", type=int, default=1)
     s.add_argument("--max-concurrent", type=int, default=1)
-    s.add_argument("--batch-size", type=int, default=20, help="Contexts per checkpointed batch.")
+    s.add_argument(
+        "--batch-size", type=int, default=20, help="Contexts per checkpointed batch."
+    )
     s.add_argument("--min-input-quality", type=float, default=0.6)
     s.add_argument("--dedup-threshold", type=float, default=0.8)
     s.add_argument("--scenario", default=None, help="Styling: who asks and why.")
