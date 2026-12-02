@@ -12,7 +12,8 @@ dataset is hallucination-free — all on top of [DeepEval](https://docs.confiden
   context with DeepEval's `HallucinationMetric`.
 - **Rate-limit handling**: automatic exponential-backoff retries on HTTP `429`,
   tuned per provider in `config.yaml`.
-- **Two CLI entry points**: `synthetic-qa-generate` and `synthetic-qa-evaluate`.
+- **Three CLI entry points**: `synthetic-qa-generate`, `synthetic-qa-generate-from-chunks`
+  and `synthetic-qa-evaluate`.
 - **Reproducible outputs**: timestamped results saved under `datasets/` and `evals/`.
 
 ## Install
@@ -25,6 +26,7 @@ pdm install
 
 ```bash
 pdm run synthetic-qa-generate
+pdm run synthetic-qa-generate-from-chunks sample_chunks.json
 pdm run synthetic-qa-evaluate
 ```
 

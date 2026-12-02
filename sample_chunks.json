@@ -1,0 +1,48 @@
+[
+      {
+    "id": "6467b111-3a84-f8a6-9018-e6e1e47902ec",
+    "text": "Follow the general [documentation guidance](../agent_docs/documentation.md). These rules cover published Markdown under `docs/`.",
+    "chunk_type": "parent",
+    "source_file": "AGENTS.md",
+    "source_url": null,
+    "page_number": null,
+    "heading_path": "`docs/` guidelines",
+    "parent_id": null,
+    "token_count": 23
+  },
+  {
+    "id": "7dccb0fe-fa34-d2e9-114f-38820010030c",
+    "text": "Follow the general [documentation guidance](../agent_docs/documentation.md). These rules cover published Markdown under `docs/`.",
+    "chunk_type": "child",
+    "source_file": "AGENTS.md",
+    "source_url": null,
+    "page_number": null,
+    "heading_path": "`docs/` guidelines",
+    "parent_id": "6467b111-3a84-f8a6-9018-e6e1e47902ec",
+    "child_index": 0,
+    "token_count": 23
+  },
+  {
+    "id": "1cd8497c-fc1e-5d4c-92e5-78c61b80c353",
+    "text": "Use reference-style links for API elements: `[ElementName][module.path.ElementName]`. They provide hover documentation and API navigation on the published site. Write the project name as `Pydantic AI`. Use admonitions (`!!! note`, `!!! warning`) for callouts, not blockquotes or GitHub alerts. Keep provider-specific configuration and behavior in `docs/models/{provider}.md` and `docs/api/models/{provider}.md`. General guides use a minimal provider-agnostic example and link to the provider page. In provider feature tables, use a `Notes` or `Provider Support Notes` column for variations, limitations, and special values. Use the standard labels `Full feature support` and `Limited parameter support`, and put unsupported variants in the `Unsupported` column.",
+    "chunk_type": "parent",
+    "source_file": "AGENTS.md",
+    "source_url": null,
+    "page_number": null,
+    "heading_path": "`docs/` guidelines > Links and structure",
+    "parent_id": null,
+    "token_count": 156
+  },
+  {
+    "id": "3a21bdfa-29cd-3089-2015-c2259bf582d0",
+    "text": "Use reference-style links for API elements: `[ElementName][module.path.ElementName]`. They provide hover documentation and API navigation on the published site. Write the project name as `Pydantic AI`. Use admonitions (`!!! note`, `!!! warning`) for callouts, not blockquotes or GitHub alerts. Keep provider-specific configuration and behavior in `docs/models/{provider}. md` and `docs/api/models/{provider}. md`. General guides use a minimal provider-agnostic example and link to the provider page. In provider feature tables, use a `Notes` or `Provider Support Notes` column for variations, limitations, and special values. Use the standard labels `Full feature support` and `Limited parameter support`, and put unsupported variants in the `Unsupported` column.",
+    "chunk_type": "child",
+    "source_file": "AGENTS.md",
+    "source_url": null,
+    "page_number": null,
+    "heading_path": "`docs/` guidelines > Links and structure",
+    "parent_id": "1cd8497c-fc1e-5d4c-92e5-78c61b80c353",
+    "child_index": 0,
+    "token_count": 156
+  }
+]

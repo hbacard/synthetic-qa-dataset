@@ -24,6 +24,7 @@ dependencies = [
 [project.scripts]
 synthetic-qa-generate = "synthetic_qa_dataset.dataset_generator:main"
 synthetic-qa-evaluate = "synthetic_qa_dataset.eval_synthetic_dataset:main"
+synthetic-qa-generate-from-chunks = "synthetic_qa_dataset.dataset_generator_from_chunks:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -134,10 +134,33 @@ By default it evaluates the **most recent** `synthetic_qa_*.json` file in
 | `--threshold`  | `0.8`                       | Hallucination metric threshold.          |
 | `--output-dir` | `./evals`                   | Where to save the evaluation results.    |
 
+`synthetic-qa-generate-from-chunks` (aka
+`python -m synthetic_qa_dataset.dataset_generator_from_chunks`): generates a
+parent-level QA dataset from a JSON chunks file (e.g. a Qdrant export where each
+record has `id`, `text` and `chunk_type` — only `"parent"` records are used):
+
+| Option                | Default                     | Purpose                                    |
+| --------------------- | --------------------------- | ------------------------------------------ |
+| `chunks_file` (positional) | —                      | JSON list of chunk records.                |
+| `--max-chunks`        | _all_                       | Cap the parents drawn from the file (LLM token guard; seeded random sample). |
+| `--n-single`          | `100`                       | Single-parent contexts.                    |
+| `--n-multi`           | `50`                        | Multi-parent contexts.                     |
+| `--group-size`        | `2`                         | Parents per multi context.                 |
+| `--min-chars`         | `400`                       | Skip shorter parents.                      |
+| `--seed`              | `42`                        | Random seed for sampling.                  |
+| `--max-goldens-per-context` | `1`                   | Records generated per context.             |
+| `--max-concurrent`    | `1`                         | Concurrent Synthesizer requests (serial).  |
+| `--batch-size`        | `20`                        | Contexts per checkpointed batch.           |
+| `--min-input-quality` | `0.6`                       | Drop records scored below this.            |
+| `--dedup-threshold`   | `0.8`                       | Jaccard threshold for dropping near-duplicates. |
+| `--critic-provider`   | `--llm-provider`            | Stronger provider used only for quality scoring. |
+| `--output-dir`        | `./datasets`                | Where to save the generated dataset.       |
+
 Example with a local Ollama server:
 
 ```bash
 pdm run synthetic-qa-generate --llm-provider ollama
+pdm run synthetic-qa-generate-from-chunks sample_chunks.json --llm-provider ollama --max-chunks 10
 pdm run synthetic-qa-evaluate --llm-provider ollama --threshold 0.9
 ```
 
