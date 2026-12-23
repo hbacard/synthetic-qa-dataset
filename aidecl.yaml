@@ -9,13 +9,15 @@ ai_usage:
   level: moderate
   summary: >-
     opencode (AI coding assistant) with deepseek-v4-flash was used for scaffolding the project
-    skeleton, code completion and assisting refactoring.
+    skeleton, code completion and assisting refactoring. Claude (Anthropic) replaced the
+    corpus chunking with ChunkFlow parents.
 
   tools:
     - name: opencode
       type: assistant
-     
-     
+    - name: Claude Opus 5.6
+      type: agent
+
 declaration:
-  date: "2026-10-12"
+  date: "2026-12-23"
   declared_by: Hugo Bacard

@@ -9,16 +9,14 @@ description = "Generate and validate a synthetic QA dataset from documentation f
 readme = "README.md"
 requires-python = ">=3.12,<3.14"
 dependencies = [
+    # Not the "chunkflow" of PyPI, which is an unrelated project.
+    "chunkflow @ git+https://github.com/hbacard/chunkflow@9cd1b9593d2d66ff89850a28fe5543038d0c95c1",
     "deepeval>=4.2.6",
     "openai>=3.20.0",
     "python-dotenv>=1.2.3",
     "chromadb",
     "langchain",
     "langchain-community",
-    "langchain-text-splitters",
-    "pypdf",
-    "docx2txt",
-    "tiktoken",
 ]
 
 [project.scripts]

@@ -4,12 +4,12 @@ import json
 from datetime import UTC, datetime
 
 import pytest
+from chunkflow.chunker.__main__ import chunk_path
 from deepeval.dataset.golden import Golden
 
 from synthetic_qa_dataset.dataset_generator import (
     build_contexts,
     list_document_paths,
-    read_document_text,
     record_to_dict,
     save_dataset,
 )
@@ -53,23 +53,28 @@ def test_record_to_dict(tmp_path):
     assert record["additional_metadata"]["context_source_files"] == ["corpus/doc.md"]
 
 
-def test_read_document_text_txt(tmp_path):
-    """``read_document_text`` must read plain text files."""
-    path = tmp_path / "notes.txt"
-    path.write_text("Hello, world!\nSecond line.", encoding="utf-8")
-    assert read_document_text(path) == "Hello, world!\nSecond line."
-
-
-def test_build_contexts_keeps_trace(tmp_path):
-    """``build_contexts`` must produce one single-chunk context per chunk."""
+def test_build_contexts_are_the_ingested_parents(tmp_path):
+    """Contexts must be exactly the parents ChunkFlow would ingest."""
+    section = "## Part {}\n\n" + "A sentence with several words in it. " * 60
     doc = tmp_path / "doc.md"
-    doc.write_text("word " * 2000, encoding="utf-8")
-    contexts, source_files = build_contexts([doc], chunk_size=500, chunk_overlap=0)
+    doc.write_text("\n\n".join(section.format(i) for i in range(6)), encoding="utf-8")
+    contexts, source_files = build_contexts([doc], chunk_size=800)
 
-    assert len(contexts) > 1
-    assert all(len(context) == 1 for context in contexts)
-    assert len(source_files) == len(contexts)
-    assert all(source == str(doc) for source in source_files)
+    ingested = chunk_path(str(tmp_path), parent_tokens=800)
+    parents = [r["text"] for r in ingested if r["chunk_type"] == "parent"]
+    assert len(parents) > 1
+    assert contexts == [[text] for text in parents]
+    assert source_files == [str(doc)] * len(parents)
+
+
+def test_build_contexts_skips_unusable_files(tmp_path, caplog):
+    """An unsupported or empty document must be skipped with a warning."""
+    unsupported = tmp_path / "photo.png"
+    unsupported.write_bytes(b"\x89PNG")
+    empty = tmp_path / "empty.md"
+    empty.write_text("", encoding="utf-8")
+    assert build_contexts([unsupported, empty]) == ([], [])
+    assert "photo.png" in caplog.text and "empty.md" in caplog.text
 
 
 def test_save_dataset_writes_timestamped_file(tmp_path):

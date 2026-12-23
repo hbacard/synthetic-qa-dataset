@@ -1,9 +1,12 @@
 """
 Generates a synthetic QA dataset from documentation files.
 
-Pipeline: loads the LLM provider configuration, builds the LLM model, chunks
-the documents in ``corpus/`` into contexts, creates synthetic question/answer
+Pipeline: loads the LLM provider configuration, builds the LLM model, splits
+the documents in ``corpus/`` into ChunkFlow parent chunks, creates synthetic question/answer
 pairs with deepeval, then saves the result in ``datasets/``.
+
+The contexts are the parents that ChunkFlow stores in Qdrant and returns to the
+LLM, so questions are written from the units the retriever has to find.
 
 Unlike ``generate_goldens_from_docs`` (which loses the source link), each
 document chunk is passed as its own context together with its source file, so
@@ -18,9 +21,10 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
+from chunkflow.chunker.__main__ import chunk_path
+from chunkflow.chunker.chunk import PARENT_TOKENS
 from deepeval.dataset.golden import Golden
 from deepeval.synthesizer import Synthesizer
-from langchain_text_splitters import TokenTextSplitter
 
 from .config import get_llm_provider_name, get_provider
 from .paths import CORPUS_DIR, DATASETS_DIR
@@ -57,78 +61,38 @@ def list_document_paths(docs_dir: Path) -> list[Path]:
     return sorted(paths)
 
 
-def read_document_text(document_path: Path) -> str:
-    """Read the text content of a corpus document.
-
-    Supports plain text (``.txt``, ``.md``, ``.markdown``), PDF (``.pdf``)
-    and Word (``.docx``) files.
-
-    Parameters
-    ----------
-    document_path:
-        Path of the document to read.
-
-    Returns
-    -------
-    str
-        The full text content of the document.
-
-    Raises
-    ------
-    ImportError
-        If a binary format (``.pdf``/``.docx``) is requested without its
-        optional dependency installed.
-    """
-    suffix = document_path.suffix.lower()
-    if suffix == ".pdf":
-        try:
-            from pypdf import PdfReader
-        except ImportError as exc:
-            raise ImportError("pypdf is required to read PDF documents") from exc
-        reader = PdfReader(str(document_path))
-        return "\n".join(page.extract_text() or "" for page in reader.pages)
-    if suffix == ".docx":
-        try:
-            import docx2txt
-        except ImportError as exc:
-            raise ImportError("docx2txt is required to read .docx documents") from exc
-        return docx2txt.process(str(document_path))
-    try:
-        return document_path.read_text(encoding="utf-8")
-    except UnicodeDecodeError:
-        return document_path.read_text(encoding="latin-1")
-
-
 def build_contexts(
-    document_paths: list[Path], chunk_size: int = 1024, chunk_overlap: int = 0
+    document_paths: list[Path], chunk_size: int = PARENT_TOKENS
 ) -> tuple[list[list[str]], list[str]]:
-    """Chunk the documents and return the contexts and their source files.
+    """Split the documents into ChunkFlow parents and return them as contexts.
 
-    Each chunk becomes its own context so that every generated record can be
-    traced back to the exact source file it was produced from.
+    Each parent becomes its own context so that every generated record can be
+    traced back to the exact source file it was produced from. A document that
+    ChunkFlow does not support, or without text, is skipped with a warning.
 
     Parameters
     ----------
     document_paths:
         Documents to chunk.
     chunk_size:
-        Maximum number of tokens per chunk.
-    chunk_overlap:
-        Number of overlapping tokens between consecutive chunks.
+        Token budget of a parent. Use the ``--parent-tokens`` value of the
+        ChunkFlow ingestion to obtain the same parents.
 
     Returns
     -------
     tuple[list[list[str]], list[str]]
-        ``contexts`` where each element is a single-chunk context, and
+        ``contexts`` where each element is a single-parent context, and
         ``source_files`` with the matching source document per context.
     """
-    splitter = TokenTextSplitter(chunk_size=chunk_size, chunk_overlap=chunk_overlap)
     contexts: list[list[str]] = []
     source_files: list[str] = []
     for path in document_paths:
-        for chunk in splitter.split_text(read_document_text(path)):
-            contexts.append([chunk])
-            source_files.append(str(path))
+        records = chunk_path(str(path), parent_tokens=chunk_size)
+        parents = [r["text"] for r in records if r["chunk_type"] == "parent"]
+        if not parents:
+            LOGGER.warning("No usable text in %s, skipped", path)
+        contexts.extend([text] for text in parents)
+        source_files.extend(str(path) for _ in parents)
     return contexts, source_files
 
 
@@ -214,14 +178,9 @@ def main() -> None:
     parser.add_argument(
         "--chunk-size",
         type=int,
-        default=1024,
-        help="Maximum number of tokens per chunk (default: 1024).",
-    )
-    parser.add_argument(
-        "--chunk-overlap",
-        type=int,
-        default=0,
-        help="Number of overlapping tokens between chunks (default: 0).",
+        default=PARENT_TOKENS,
+        help="Token budget of a parent chunk, same as ChunkFlow's --parent-tokens "
+        "(default: %(default)s).",
     )
     parser.add_argument(
         "--max-goldens-per-context",
@@ -245,9 +204,10 @@ def main() -> None:
     synthesizer = Synthesizer(model=custom_model, max_concurrent=args.max_concurrent)
 
     document_paths = list_document_paths(args.corpus_dir)
-    contexts, source_files = build_contexts(
-        document_paths, args.chunk_size, args.chunk_overlap
-    )
+    contexts, source_files = build_contexts(document_paths, args.chunk_size)
+    if not contexts:
+        LOGGER.error("No usable text in %s", args.corpus_dir)
+        sys.exit(1)
     LOGGER.info(
         "Generating records from %d context(s) across %d document(s)...",
         len(contexts),
