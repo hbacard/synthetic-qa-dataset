@@ -11,9 +11,11 @@ Build a synthetic question-answering dataset from a collection of text files:
 The pipeline relies on [deepeval](https://docs.confident-ai.com/)'s
 `generate_goldens_from_contexts`, connected to any OpenAI-compatible provider
 via a custom LLM (defined in `providers.py`, with provider settings in
-`config.yaml`). Each corpus document is chunked and each chunk is passed as a
-context together with its source file, so every generated record keeps its
-trace (`source_file` + `additional_metadata`).
+`config.yaml`). Each corpus document is split into
+[ChunkFlow](https://github.com/hbacard/chunkflow) parent chunks, the same units a
+ChunkFlow retriever returns, and each parent is passed as a context together with
+its source file, so every generated record keeps its trace (`source_file` +
+`additional_metadata`).
 
 ## Quick start
 
@@ -71,8 +73,9 @@ Run through this once and you'll have a generated and validated dataset:
 ## Documents
 
 Put the source documentation inside `./corpus/` as Markdown (or any format
-supported by deepeval: `.md`, `.txt`, `.pdf`, `.docx`, ...). Each file becomes
-one source document that is chunked into contexts.
+[supported by ChunkFlow](https://github.com/hbacard/chunkflow#supported-formats):
+`.md`, `.txt`, `.pdf`, `.docx`, ...). Each file becomes one source document that is
+split into contexts; an unsupported file is skipped with a warning.
 
 `dataset_generator.py` automatically picks up every **file** directly inside
 `./corpus/` (it does not recurse into subdirectories).
@@ -81,8 +84,8 @@ one source document that is chunked into contexts.
 
 1. `dataset_generator.py` loads the LLM provider from `config.yaml` (via
    `config.py`) and builds a `CustomOpenAI` (the generation model) from it.
-2. It lists every file in `./corpus/`, reads and chunks each document (tokens,
-   `--chunk-size` / `--chunk-overlap`), and passes the resulting contexts to
+2. It lists every file in `./corpus/`, splits each document into
+   ChunkFlow parents (`--chunk-size` tokens at most), and passes the resulting contexts to
    `generate_goldens_from_contexts` together with their source files.
 3. `generate_goldens_from_contexts` generates a set of synthetic
    question/answer records per context, keeping the trace: each `Golden` has a
@@ -120,8 +123,7 @@ By default it evaluates the **most recent** `synthetic_qa_*.json` file in
 | `--llm-provider`      | `llm_provider` in config.yaml| LLM (generation) provider.                |
 | `--corpus-dir`        | `./corpus`                  | Directory containing the source docs.      |
 | `--output-dir`        | `./datasets`                | Where to save the generated dataset.       |
-| `--chunk-size`        | `1024`                      | Max tokens per chunk.                      |
-| `--chunk-overlap`     | `0`                         | Overlapping tokens between chunks.         |
+| `--chunk-size`        | `2000`                      | Token budget of a parent; use the `--parent-tokens` of your ChunkFlow ingestion. |
 | `--max-goldens-per-context` | `2`                    | Records generated per context.             |
 | `--max-concurrent`    | `1`                         | Concurrent Synthesizer requests (serial).  |
 
